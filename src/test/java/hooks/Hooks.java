@@ -3,6 +3,8 @@ package hooks;
 import io.cucumber.java.After;
 import io.cucumber.java.Before;
 import io.cucumber.java.Scenario;
+import java.util.HashMap;
+import java.util.Map;
 import org.openqa.selenium.OutputType;
 import org.openqa.selenium.TakesScreenshot;
 import org.openqa.selenium.WebDriver;
@@ -25,6 +27,15 @@ public class Hooks {
         return Boolean.parseBoolean(System.getProperty("keepOpen", "false"));
     }
 
+    // Stops the browser's password-leak pop-up, which can swallow clicks after login
+    private static Map<String, Object> noPasswordPopups() {
+        Map<String, Object> prefs = new HashMap<>();
+        prefs.put("credentials_enable_service", false);
+        prefs.put("profile.password_manager_enabled", false);
+        prefs.put("profile.password_manager_leak_detection", false);
+        return prefs;
+    }
+
     @Before
     public void setUp() {
         String browser = System.getProperty("browser", "chrome").toLowerCase();
@@ -34,6 +45,8 @@ public class Hooks {
 
         if (browser.equals("edge")) {
             EdgeOptions options = new EdgeOptions();
+            options.setExperimentalOption("prefs", noPasswordPopups());
+            options.addArguments("--disable-features=PasswordLeakDetection");
             if (headless) {
                 options.addArguments(headlessArgs);
             }
@@ -43,6 +56,8 @@ public class Hooks {
             driver = new EdgeDriver(options);
         } else {
             ChromeOptions options = new ChromeOptions();
+            options.setExperimentalOption("prefs", noPasswordPopups());
+            options.addArguments("--disable-features=PasswordLeakDetection");
             if (headless) {
                 options.addArguments(headlessArgs);
             }
